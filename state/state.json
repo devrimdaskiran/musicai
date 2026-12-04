@@ -2,13 +2,14 @@
  "recent_styles": [
   "anadolu-rock-70s",
   "anadolu-groove-live",
-  "afrobeat"
+  "afrobeat",
+  "pop-rock"
  ],
  "tg_offset": 373287826,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-01": 1
+  "2026-12-04": 1
  },
- "last_vocal": "duet",
- "last_auto_date": "2026-12-01"
+ "last_vocal": "male",
+ "last_auto_date": "2026-12-04"
 }
