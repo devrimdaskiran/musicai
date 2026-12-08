@@ -3,13 +3,14 @@
   "anadolu-rock-70s",
   "anadolu-groove-live",
   "afrobeat",
-  "pop-rock"
+  "pop-rock",
+  "synthwave"
  ],
  "tg_offset": 373287859,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-04": 1
+  "2026-12-08": 1
  },
- "last_vocal": "male",
- "last_auto_date": "2026-12-04"
+ "last_vocal": "duet",
+ "last_auto_date": "2026-12-08"
 }
