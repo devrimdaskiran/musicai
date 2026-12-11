@@ -4,13 +4,14 @@
   "anadolu-groove-live",
   "afrobeat",
   "pop-rock",
-  "synthwave"
+  "synthwave",
+  "phonk"
  ],
  "tg_offset": 373287898,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-11": 1
+  "2026-12-11": 2
  },
- "last_vocal": "duet",
- "last_auto_date": "2026-12-08"
+ "last_vocal": "male",
+ "last_auto_date": "2026-12-11"
 }
