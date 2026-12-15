@@ -5,13 +5,14 @@
   "afrobeat",
   "pop-rock",
   "synthwave",
-  "phonk"
+  "phonk",
+  "slap-house"
  ],
  "tg_offset": 373287942,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-11": 2
+  "2026-12-15": 1
  },
- "last_vocal": "male",
- "last_auto_date": "2026-12-11"
+ "last_vocal": "female",
+ "last_auto_date": "2026-12-15"
 }
