@@ -6,13 +6,14 @@
   "pop-rock",
   "synthwave",
   "phonk",
-  "slap-house"
+  "slap-house",
+  "melodic-trap"
  ],
  "tg_offset": 373287970,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-15": 1
+  "2026-12-18": 1
  },
- "last_vocal": "female",
- "last_auto_date": "2026-12-15"
+ "last_vocal": "male",
+ "last_auto_date": "2026-12-18"
 }
