@@ -9,13 +9,14 @@
   "slap-house",
   "melodic-trap",
   "turkce-rnb",
-  "afrobeat"
+  "afrobeat",
+  "hyperpop"
  ],
  "tg_offset": 373287972,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-25": 1
+  "2026-12-29": 1
  },
- "last_vocal": "duet",
- "last_auto_date": "2026-12-25"
+ "last_vocal": "female",
+ "last_auto_date": "2026-12-29"
 }
