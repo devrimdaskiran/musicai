@@ -5,8 +5,8 @@ Pipaloo ile aynı iskelet: GitHub Actions üretir → Telegram'a "✅ Yayınla /
 
 Haftada 2 kez (Salı ve Cuma ~16:20, Türkiye saati) şunlar olur:
 
-1. **Tarz seçimi:** `data/styles.json`daki 13 tarzdan (Anadolu Rock, Slap House, Akustik Pop, Phonk…) son kullanılmayan
-   biri seçilir, vokal sırayla değişir (erkek / kadın / düet). `data/queue.json`daki tarzlar önce gelir.
+1. **Tarz seçimi:** `data/styles.json`daki 23 tarzdan, son iki şarkının tür ailesi atlanarak en az kullanılmış olanı
+   seçilir (pop, phonk, anadolu, rock, rap, elektronik, dünya). `data/queue.json`daki tarzlar önce gelir.
 2. **Trend radarı** (isteğe bağlı): Türkiye'de son 10 günde en çok izlenen müzik Shorts başlıkları ilham olarak alınır.
 3. **Sözler:** Gemini (ücretsiz) 5 bölümlük paketi yazar. `ANTHROPIC_API_KEY` eklersen Claude yazar.
 4. **Söz bekçisi** (`musicai/checks.py`) her paketi denetler, geçemeyeni modele düzelttirir (en fazla 5 tur):

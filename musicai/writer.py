@@ -53,17 +53,27 @@ SCHEMA = """SADECE şu anahtarlara sahip TEK bir JSON nesnesi döndür:
 }"""
 
 
+# Devrim'in özellikle istediği türler: diğerlerinden yaklaşık iki kat sık gelir
+FAVORITES = {"turkce-pop", "phonk", "anadolu-rock-70s"}
+
+
 def pick_style(st: dict) -> dict:
-    """Önce kuyruk (yarım kalan işler), sonra son kullanılmayan tarzlardan rastgele; vokal sırayla değişir."""
+    """Önce kuyruk. Sonra çeşitlilik: son iki şarkının tür ailesi (pop, phonk, anadolu, rock...) atlanır,
+    kalanlardan en az kullanılmış tarz seçilir; eşitlikte vokali son şarkıdan farklı olan öne geçer."""
     by_id = {s["id"]: s for s in STYLES}
     for sid in state.queue():
         if sid in by_id:
             return by_id[sid]
-    recent = st.get("recent_styles", [])[-6:]
-    last_vocal = st.get("last_vocal")
-    pool = [s for s in STYLES if s["id"] not in recent] or STYLES
-    alt = [s for s in pool if s["vocal"] != last_vocal] or pool
-    return random.choice(alt)
+    used = [s["style_id"] for s in state.songs() if s.get("style_id") in by_id]
+    last_families = {by_id[i]["family"] for i in used[-2:]}
+    pool = [s for s in STYLES if s["family"] not in last_families and s["id"] not in used[-6:]] or STYLES
+
+    def score(s: dict) -> float:
+        return used.count(s["id"]) / (2 if s["id"] in FAVORITES else 1)
+
+    low = min(map(score, pool))
+    pool = [s for s in pool if score(s) == low]
+    return random.choice([s for s in pool if s["vocal"] != st.get("last_vocal")] or pool)
 
 
 def _history_block(history: list[dict]) -> str:

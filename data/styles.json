@@ -10,7 +10,8 @@
       112
     ],
     "videos": "nostalji editleri, 'babamın gençliği' videoları, eski fotoğraf/plak editleri, yol videoları",
-    "theme_hint": "hikâye anlatan ozan damarı: göç, emek, sevda, memleket özlemi, dostluk; ağır ve şiirsel ama sade dil"
+    "theme_hint": "hikâye anlatan ozan damarı: göç, emek, sevda, memleket özlemi, dostluk; ağır ve şiirsel ama sade dil",
+    "family": "anadolu"
   },
   {
     "id": "anadolu-groove-live",
@@ -23,7 +24,8 @@
       116
     ],
     "videos": "duygusal ve nostaljik editler, konser/canlı performans editleri, gece şehir yürüyüşü, sevgiliye adanan videolar",
-    "theme_hint": "karşılık bekleyen sevda, bir bakışla değişen hayat, gece ve şehir, özlem; sade, söylenebilir, kalbe dokunan dil; nakarat tek kelimelik ya da kısa tekrarlı bir kanca olsun"
+    "theme_hint": "karşılık bekleyen sevda, bir bakışla değişen hayat, gece ve şehir, özlem; sade, söylenebilir, kalbe dokunan dil; nakarat tek kelimelik ya da kısa tekrarlı bir kanca olsun",
+    "family": "anadolu"
   },
   {
     "id": "akustik-pop",
@@ -36,7 +38,8 @@
       96
     ],
     "videos": "duygusal editler, sevgiliye/arkadaşa adanan videolar, yağmurlu pencere, kafe vlogları",
-    "theme_hint": "küçük anlar, gündelik detaylar, sıcak ve samimi bir ilişki"
+    "theme_hint": "küçük anlar, gündelik detaylar, sıcak ve samimi bir ilişki",
+    "family": "pop"
   },
   {
     "id": "slap-house",
@@ -49,7 +52,8 @@
       126
     ],
     "videos": "araba editleri, gece sürüşü, spor salonu, hızlı geçişli editler",
-    "theme_hint": "gece, hız, özgürlük, kendine güven"
+    "theme_hint": "gece, hız, özgürlük, kendine güven",
+    "family": "elektronik"
   },
   {
     "id": "melodic-trap",
@@ -62,7 +66,8 @@
       150
     ],
     "videos": "gece sürüşü, şehir ışıkları, duygusal rap editleri, futbol editleri",
-    "theme_hint": "hırs, eski günler, yükselme hikâyesi, sadakat"
+    "theme_hint": "hırs, eski günler, yükselme hikâyesi, sadakat",
+    "family": "rap"
   },
   {
     "id": "afrobeat",
@@ -75,7 +80,8 @@
       110
     ],
     "videos": "yaz vlogları, tatil, plaj, arkadaş grubu, dans trendleri",
-    "theme_hint": "yaz, flört, kaçamak, keyif"
+    "theme_hint": "yaz, flört, kaçamak, keyif",
+    "family": "dunya"
   },
   {
     "id": "dream-pop",
@@ -88,7 +94,8 @@
       100
     ],
     "videos": "nostaljik/duygusal editler, gün batımı, eski video kayıtları, 'ta ki seni görene kadar' tarzı editler",
-    "theme_hint": "anı, ilk karşılaşma, geçmişe özlem"
+    "theme_hint": "anı, ilk karşılaşma, geçmişe özlem",
+    "family": "pop"
   },
   {
     "id": "funky-pop",
@@ -101,7 +108,8 @@
       120
     ],
     "videos": "GRWM, vlog, alışveriş, hazırlık videoları, şehir turu",
-    "theme_hint": "neşe, şehirde bir gün, kendini iyi hissetmek"
+    "theme_hint": "neşe, şehirde bir gün, kendini iyi hissetmek",
+    "family": "pop"
   },
   {
     "id": "hyperpop",
@@ -114,7 +122,8 @@
       165
     ],
     "videos": "hızlı geçişli editler, oyun/anime editleri, renkli estetik videolar",
-    "theme_hint": "kaos, dijital dünya, kendini yeniden icat etmek"
+    "theme_hint": "kaos, dijital dünya, kendini yeniden icat etmek",
+    "family": "elektronik"
   },
   {
     "id": "reggae",
@@ -127,7 +136,8 @@
       82
     ],
     "videos": "tatil, rahatlama, hafta sonu, sahil, tembellik mizahı",
-    "theme_hint": "rahatlık, dertleri boşvermek, mizah"
+    "theme_hint": "rahatlık, dertleri boşvermek, mizah",
+    "family": "dunya"
   },
   {
     "id": "pop-rock",
@@ -140,7 +150,8 @@
       140
     ],
     "videos": "maç/taraftar editleri, motivasyon, yolculuk, mezuniyet",
-    "theme_hint": "başarmak, birlikte olmak, pes etmemek"
+    "theme_hint": "başarmak, birlikte olmak, pes etmemek",
+    "family": "rock"
   },
   {
     "id": "turkce-rnb",
@@ -153,7 +164,8 @@
       90
     ],
     "videos": "gece estetiği, duygusal editler, kahve/yağmur videoları",
-    "theme_hint": "gece düşünceleri, kararsız aşk, özlem"
+    "theme_hint": "gece düşünceleri, kararsız aşk, özlem",
+    "family": "rap"
   },
   {
     "id": "phonk",
@@ -166,7 +178,8 @@
       135
     ],
     "videos": "araba drift editleri, spor/fitness, aura editleri",
-    "theme_hint": "güç, hırs, durdurulamaz enerji"
+    "theme_hint": "güç, hırs, durdurulamaz enerji",
+    "family": "phonk"
   },
   {
     "id": "synthwave",
@@ -179,6 +192,133 @@
       115
     ],
     "videos": "gece sürüşü, retro estetik, şehir ışıkları",
-    "theme_hint": "gece yolculuğu, retro aşk, zamanda kaybolmak"
+    "theme_hint": "gece yolculuğu, retro aşk, zamanda kaybolmak",
+    "family": "elektronik"
+  },
+  {
+    "id": "turkce-pop",
+    "label": "Türkçe Pop",
+    "family": "pop",
+    "sound": "modern Turkish mainstream pop, punchy dance drums, bright plucky synths, warm bass, string accents, subtle darbuka, huge catchy chorus, polished radio mix",
+    "vocal": "female",
+    "vocal_tone": "confident warm female pop vocal, expressive and clear",
+    "bpm": [
+      104,
+      122
+    ],
+    "videos": "GRWM, dans trendleri, arkadaş grubu, yaz ve gece çıkışı videoları",
+    "theme_hint": "naz, gurur, flört, kendini seçmek; dile dolanan kısa nakarat"
+  },
+  {
+    "id": "90lar-turkce-pop",
+    "label": "90'lar Pop",
+    "family": "pop",
+    "sound": "1990s Turkish pop, eurodance-influenced drum machine, bouncy synth bass, bright brass and string synths, clarinet riff, nostalgic cassette-era warmth",
+    "vocal": "male",
+    "vocal_tone": "cheerful charismatic male pop vocal, playful delivery",
+    "bpm": [
+      112,
+      126
+    ],
+    "videos": "nostalji editleri, eski yaz videoları, düğün ve eğlence, 90lar estetiği",
+    "theme_hint": "mahalle aşkı, yaz akşamı, telefon beklemek, neşeli sitem"
+  },
+  {
+    "id": "arabesk-pop",
+    "label": "Arabesk Pop",
+    "family": "anadolu",
+    "sound": "modern arabesque pop, dramatic string orchestra, oud and qanun phrases, emotional violin solo, slow heavy drums, deep bass, cinematic",
+    "vocal": "male",
+    "vocal_tone": "deep emotional male vocal with arabesque ornaments, heartfelt and raw",
+    "bpm": [
+      76,
+      92
+    ],
+    "videos": "duygusal editler, ayrılık videoları, gece sürüşü, yağmur",
+    "theme_hint": "ayrılık, gurur, söylenemeyen söz, sabır; abartısız ve içten"
+  },
+  {
+    "id": "halk-elektronik",
+    "label": "Halk Elektronik",
+    "family": "anadolu",
+    "sound": "Anatolian folk electronica, plucked electric baglama loop, kaval flute, deep house groove, organic hand percussion, warm analog bass, hypnotic build",
+    "vocal": "female",
+    "vocal_tone": "earthy soulful female folk vocal, haunting and clear",
+    "bpm": [
+      108,
+      120
+    ],
+    "videos": "doğa ve drone çekimleri, Kapadokya/yol videoları, dans, estetik geçişler",
+    "theme_hint": "yol, dağ, rüzgâr, kök ve özgürlük; türkü tadında ama yeni sözler"
+  },
+  {
+    "id": "drift-phonk",
+    "label": "Drift Phonk",
+    "family": "phonk",
+    "sound": "drift phonk, detuned cowbell lead, distorted sliding 808 bass, lo-fi memphis-style drums, dark synth pads, tape hiss, aggressive drops",
+    "vocal": "female",
+    "vocal_tone": "cool detached female vocal hook, low and hypnotic",
+    "bpm": [
+      130,
+      150
+    ],
+    "videos": "araba drift editleri, gece şehir, spor salonu, aura editleri",
+    "theme_hint": "soğukkanlılık, rakipsizlik, gece; kısa ve keskin satırlar"
+  },
+  {
+    "id": "turkce-rap",
+    "label": "Türkçe Rap",
+    "family": "rap",
+    "sound": "modern boom bap meets trap, dusty piano sample, punchy kick and snare, scratches, deep sub bass, minimal and hard-hitting",
+    "vocal": "male",
+    "vocal_tone": "confident clear male rap flow with a sung melodic hook",
+    "bpm": [
+      86,
+      98
+    ],
+    "videos": "mahalle ve sokak çekimleri, motivasyon, futbol editleri, hikâye anlatımı",
+    "theme_hint": "emek, sıfırdan gelmek, dostluk, söz tutmak; hikâye anlatan sade satırlar"
+  },
+  {
+    "id": "indie-rock",
+    "label": "Indie Rock",
+    "family": "rock",
+    "sound": "Turkish indie rock, jangly clean guitars, driving bass line, tight live drums, warm overdriven chorus, garage-band energy",
+    "vocal": "female",
+    "vocal_tone": "slightly raspy intimate female indie vocal, honest delivery",
+    "bpm": [
+      118,
+      136
+    ],
+    "videos": "yol videoları, konser editleri, üniversite ve arkadaşlık vlogları",
+    "theme_hint": "kaçıp gitmek, gençlik, yarım kalan planlar, umut"
+  },
+  {
+    "id": "latin-pop",
+    "label": "Latin Pop",
+    "family": "dunya",
+    "sound": "reggaeton-influenced latin pop, dembow rhythm, nylon guitar riff, warm bass, claps, tropical percussion, sunny polished mix",
+    "vocal": "duet",
+    "vocal_tone": "flirty male and female duet, smooth and rhythmic",
+    "bpm": [
+      92,
+      102
+    ],
+    "videos": "dans trendleri, tatil, sahil, çift videoları",
+    "theme_hint": "dans, yaz gecesi, göz göze gelmek, oyunlu flört"
+  },
+  {
+    "id": "lofi",
+    "label": "Lo-fi",
+    "family": "rap",
+    "sound": "lo-fi chill beat, dusty jazzy piano chords, soft vinyl crackle, mellow bass, relaxed swung drums, cozy late-night mood",
+    "vocal": "female",
+    "vocal_tone": "soft close whispery female vocal, calm and warm",
+    "bpm": [
+      72,
+      86
+    ],
+    "videos": "ders çalışma, gece masası, yağmur, kahve ve kitap videoları",
+    "theme_hint": "yalnız ama huzurlu gece, küçük hayaller, kendine iyi davranmak"
   }
 ]
