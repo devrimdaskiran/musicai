@@ -16,6 +16,8 @@ from pathlib import Path
 
 import requests
 
+from . import net
+
 log = logging.getLogger(__name__)
 API = "https://zernio.com/api/v1"
 
@@ -49,11 +51,11 @@ def accounts() -> list[dict]:
 
 def upload_file(path: Path, content_type: str) -> str:
     """Dosyayı Zernio deposuna yükler, herkese açık adresini döndürür (onayda tekrar yüklemeye gerek kalmaz)."""
-    r = _ok(requests.post(f"{API}/media/presign", headers=_h(),
-                          json={"filename": path.name, "contentType": content_type}, timeout=30), "presign")
+    r = _ok(net.request("POST", f"{API}/media/presign", "Zernio presign", headers=_h(),
+                        json={"filename": path.name, "contentType": content_type}, timeout=30), "presign")
     d = r.json()
     with open(path, "rb") as f:
-        put = requests.put(d["uploadUrl"], data=f, headers={"Content-Type": content_type}, timeout=1800)
+        put = net.request("PUT", d["uploadUrl"], "Zernio dosya yükleme", before=lambda: f.seek(0), data=f, headers={"Content-Type": content_type}, timeout=1800)
     if not put.ok:
         raise RuntimeError(f"Dosya depoya yüklenemedi: {put.status_code}")
     return d["publicUrl"]

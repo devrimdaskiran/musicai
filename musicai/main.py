@@ -123,21 +123,34 @@ def run(args) -> dict:
     concept = song.get("concept", "")
     warn = ("⚠️ Kapak servisi yoğundu, yedek desen kullanıldı. Beğenmezsen ❌ deyip üretimi yeniden başlatabilirsin.\n\n"
             if song.get("cover_fallback") else "")
-    telegram.send_file("sendPhoto", "photo", cv, f"{warn}🎵 {item['title']}\n\n{concept}"[:1024], mime="image/jpeg")
-    telegram.send_file("sendAudio", "audio", mp3, "🎧 Tam şarkı", mime="audio/mpeg",
-                       extra={"title": song["title"], "performer": "MUSİCAİ"})
-    telegram.send_file("sendDocument", "document", d / "paket.txt",
-                       "📋 5 bölümlük paket: sözler, açıklama, hashtag'ler (TikTok/Reels için kopyala)", mime="text/plain")
-    cap = (f"📱 Short / TikTok / Reels kesiti\n{item['title']}\n\n"
-           + ("Beğendiysen ✅ Yayınla: tam şarkı + Short YouTube'a yüklenir (onay işi bir sonraki çalışmasında, ~15 dk içinde)."
-              if auto else "Otomatik yükleme kapalı: videoları buradan indirip elle yükleyebilirsin."))
-    sent = telegram.send_file("sendVideo", "video", short, cap, key=key if auto else None, mime="video/mp4",
-                              extra={"supports_streaming": "true", "width": 1080, "height": 1920})
+    if auto:  # önce kaydet: Telegram'a gönderim aksarsa bile şarkı kaybolmasın, yayınlanabilsin
+        state.add_pending(key, item)
+
+    def send(*a, **kw) -> dict:
+        try:
+            return telegram.send_file(*a, **kw)
+        except Exception as e:  # tek dosya gitmedi diye 40 dakikalık üretim çöpe gitmesin
+            log.error("Telegram'a gönderilemedi (%s): %s", a[0], e)
+            return {}
+
+    send("sendPhoto", "photo", cv, f"{warn}🎵 {item['title']}\n\n{concept}"[:1024], mime="image/jpeg")
+    send("sendAudio", "audio", mp3, "🎧 Tam şarkı", mime="audio/mpeg",
+         extra={"title": song["title"], "performer": "MUSİCAİ"})
+    send("sendDocument", "document", d / "paket.txt",
+         "📋 5 bölümlük paket: sözler, açıklama, hashtag'ler (TikTok/Reels için kopyala)", mime="text/plain")
     if full.stat().st_size < 49 * 1024 * 1024:
-        telegram.send_file("sendDocument", "document", full, "🖥️ Tam şarkı videosu (YouTube)", mime="video/mp4")
-    if auto:
+        send("sendDocument", "document", full, "🖥️ Tam şarkı videosu (YouTube)", mime="video/mp4")
+    cap = (f"📱 Short / TikTok / Reels kesiti\n{item['title']}\n\n"
+           + ("Beğendiysen ✅ Yayınla'ya bir kez bas, birkaç saniye içinde \"Yükleniyor\" yazar. "
+              "Tepki gelmezse buraya \"yayınla\" yaz."
+              if auto else "Otomatik yükleme kapalı: videoları buradan indirip elle yükleyebilirsin."))
+    sent = send("sendVideo", "video", short, cap, key=key if auto else None, mime="video/mp4",
+                extra={"supports_streaming": "true", "width": 1080, "height": 1920})
+    if auto and sent:
         item["message_id"] = sent.get("message_id")
         state.add_pending(key, item)
+    elif auto:
+        telegram.send_text(f"🎵 {item['title']} hazır ama önizleme gönderilemedi. Yayınlamak için \"yayınla\" yaz.")
 
     # 6) hafıza
     state.add_song(sid, {k: song.get(k) for k in ("title", "style_id", "style_label", "vocal", "lyrics", "caption",

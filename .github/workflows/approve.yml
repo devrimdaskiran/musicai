@@ -1,6 +1,7 @@
 name: MUSİCAİ onay
 
-# Telegram'daki "Yayınla / Atla" butonlarını gün içinde saatte bir işler (~10:05–01:05 TR).
+# Telegram'daki "Yayınla / Atla" butonlarını işler. cron-job.org 15 dk'da bir, üretim işi de şarkı bitince başlatır.
+# Karar bekleyen şarkı varken sürekli dinler (Telegram basışı yalnızca 150 sn saklıyor), yoksa saniyeler içinde biter.
 on:
   schedule:
     - cron: "5 7-22 * * *"
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   approve:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,14 +31,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests
-      - name: Butonları işle
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
-          ZERNIO_ACCOUNT_ID: ${{ secrets.ZERNIO_ACCOUNT_ID }}
-          MUSICAI_PUBLISH: ${{ github.event.inputs.yayinla || '' }}
-        run: python -m musicai.approve
       - name: Kaçan üretim var mı? (yedek tetik)
         id: catchup
         run: python -m musicai.catchup
@@ -54,6 +47,17 @@ jobs:
           else
             echo "Üretim zaten çalışıyor"
           fi
+      - name: Butonları işle
+        id: onay
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+          ZERNIO_ACCOUNT_ID: ${{ secrets.ZERNIO_ACCOUNT_ID }}
+          MUSICAI_PUBLISH: ${{ github.event.inputs.yayinla || '' }}
+        run: python -m musicai.approve
       - name: Hafızayı kaydet
         if: always()
         run: |
@@ -62,3 +66,8 @@ jobs:
           git add -A state
           git diff --cached --quiet || git commit -m "Onay: $(date -u +'%F %H:%M')"
           for i in 1 2 3 4 5; do git pull --rebase origin main && git push && break; sleep $((RANDOM % 8 + 3)); done
+      - name: Dinlemeye devam et
+        if: steps.onay.outputs.devam == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run approve.yml -R "$GITHUB_REPOSITORY" --ref main
