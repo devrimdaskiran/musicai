@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 
 import requests
@@ -24,6 +25,35 @@ def _token() -> str:
 
 def _api(method: str) -> str:
     return f"https://api.telegram.org/bot{_token()}/{method}"
+
+
+# Telegram'a bağlanırken bağlantı ara sıra kopuyor (Connection reset by peer).
+# Böyle bir ağ hatasında birkaç kez bekleyip yeniden deneriz.
+_RETRY_WAITS = (3, 8, 20)  # saniye
+
+
+def _req(method: str, url: str, **kw) -> requests.Response:
+    """requests.get/post yerine: ağ kopmalarında yeniden dener.
+
+    Dosya yüklemelerinde dosyayı her denemede başa sarar. Yükleme sürerken
+    zaman aşımı olursa Telegram dosyayı almış olabilir; çift gönderim olmasın
+    diye o durumda yeniden denemez.
+    """
+    files = kw.get("files") or {}
+    retry_on = (requests.ConnectionError,) if files else (requests.ConnectionError, requests.Timeout)
+    for i, wait in enumerate((*_RETRY_WAITS, None)):
+        for v in files.values():
+            if isinstance(v, tuple) and len(v) > 1 and hasattr(v[1], "seek"):
+                v[1].seek(0)
+        try:
+            return requests.request(method, url, **kw)
+        except retry_on as e:
+            if wait is None:
+                raise
+            # URL'de token olduğu için hatanın kendisini değil yalnız türünü yazıyoruz
+            log.warning("Telegram bağlantı hatası (%s), %d sn sonra yeniden deneniyor (%d/%d)",
+                        type(e).__name__, wait, i + 1, len(_RETRY_WAITS))
+            time.sleep(wait)
 
 
 class TelegramError(RuntimeError):
@@ -58,7 +88,7 @@ def chat_id() -> str:
         return os.environ["TELEGRAM_CHAT_ID"].strip()
     if _chat_cache:
         return _chat_cache
-    r = _check(requests.get(_api("getUpdates"), timeout=30), "getUpdates")
+    r = _check(_req("get", _api("getUpdates"), timeout=30), "getUpdates")
     for upd in reversed(r.json().get("result", [])):
         msg = upd.get("message") or upd.get("edited_message") or upd.get("channel_post")
         if not msg and upd.get("callback_query"):
@@ -67,7 +97,7 @@ def chat_id() -> str:
             _chat_cache = str(msg["chat"]["id"])
             return _chat_cache
     try:
-        me = _check(requests.get(_api("getMe"), timeout=30), "getMe").json()["result"]["username"]
+        me = _check(_req("get", _api("getMe"), timeout=30), "getMe").json()["result"]["username"]
     except Exception:
         me = "?"
     raise RuntimeError(f"Sohbet bulunamadı: token @{me} botuna ait. Telegram'da @{me} ile sohbete /start yaz.")
@@ -81,7 +111,7 @@ def send_text(text: str, reply_to: int | None = None) -> None:
         data = {"chat_id": chat_id(), "text": text[:4000]}
         if reply_to:
             data["reply_to_message_id"] = reply_to
-        _check(requests.post(_api("sendMessage"), data=data, timeout=30), "sendMessage")
+        _check(_req("post", _api("sendMessage"), data=data, timeout=30), "sendMessage")
     except Exception as e:  # bilgi mesajı gitmezse üretim durmasın
         log.warning("Telegram mesajı gönderilemedi: %s", e)
 
@@ -103,7 +133,7 @@ def send_file(method: str, field: str, path: Path, caption: str = "", key: str |
     if key:
         data["reply_markup"] = _buttons(key)
     with open(path, "rb") as f:
-        r = _check(requests.post(_api(method), data=data, files={field: (path.name, f, mime)}, timeout=600), method)
+        r = _check(_req("post", _api(method), data=data, files={field: (path.name, f, mime)}, timeout=600), method)
     res = r.json()["result"]
     obj = res.get(field) or res.get("document") or {}
     if isinstance(obj, list):  # photo: boyut listesi
@@ -116,12 +146,12 @@ def get_updates(offset: int | None) -> list[dict]:
     params = {"timeout": 0, "allowed_updates": json.dumps(["callback_query", "message"])}
     if offset:
         params["offset"] = offset
-    return _check(requests.get(_api("getUpdates"), params=params, timeout=30), "getUpdates").json().get("result", [])
+    return _check(_req("get", _api("getUpdates"), params=params, timeout=30), "getUpdates").json().get("result", [])
 
 
 def webhook_info() -> dict:
     try:
-        return requests.get(_api("getWebhookInfo"), timeout=30).json().get("result", {})
+        return _req("get", _api("getWebhookInfo"), timeout=30).json().get("result", {})
     except Exception as e:
         log.warning("getWebhookInfo: %s", e)
         return {}
@@ -129,7 +159,7 @@ def webhook_info() -> dict:
 
 def answer_callback(cb_id: str, text: str) -> None:
     try:
-        requests.post(_api("answerCallbackQuery"), data={"callback_query_id": cb_id, "text": text[:190]}, timeout=30)
+        _req("post", _api("answerCallbackQuery"), data={"callback_query_id": cb_id, "text": text[:190]}, timeout=30)
     except Exception as e:
         log.warning("answerCallbackQuery: %s", e)
 
@@ -138,7 +168,7 @@ def set_buttons(message_id: int, label: str | None) -> None:
     """Butonları kaldırır ya da tek bir bilgi etiketiyle değiştirir."""
     markup = {"inline_keyboard": [[{"text": label, "callback_data": "noop"}]]} if label else {"inline_keyboard": []}
     try:
-        requests.post(_api("editMessageReplyMarkup"), data={"chat_id": chat_id(), "message_id": message_id,
+        _req("post", _api("editMessageReplyMarkup"), data={"chat_id": chat_id(), "message_id": message_id,
                                                            "reply_markup": json.dumps(markup)}, timeout=30)
     except Exception as e:
         log.warning("editMessageReplyMarkup: %s", e)
