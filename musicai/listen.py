@@ -70,6 +70,7 @@ def _vocals(wav: Path):
     import soundfile as sf
     import torch
     import torchaudio.functional as AF
+    torch.set_num_threads(max(1, (os.cpu_count() or 4) - 1))
 
     data, sr = sf.read(str(wav), dtype="float32", always_2d=True)
     x = torch.from_numpy(np.ascontiguousarray(data.T))

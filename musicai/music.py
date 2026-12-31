@@ -7,6 +7,7 @@ MUSICAI_STEPS: difüzyon adımı (turbo için 8 yeterli).
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -16,7 +17,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-GOOD = 0.9  # sözlerin bu kadarı anlaşılıyorsa yeni kayda gerek yok
+GOOD = 0.95  # sözlerin bu kadarı anlaşılıyorsa yeni kayda gerek yok
 _dit = None
 _llm = None
 
@@ -104,24 +105,36 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
     return path
 
 
+def _child(job: str, song: dict, out_dir: Path, wav: Path | None = None) -> Path:
+    """Üretimi ve dinlemeyi ayrı süreçlerde çalıştırır: biri bitince belleği tamamen boşalsın.
+    İkisi aynı anda bellekteyken 16 GB'lık GitHub makinesi düşüyordu. nice: GitHub ajanına öncelik kalsın."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    spec, result = out_dir / "take.json", out_dir / f"{job}_result.txt"
+    result.unlink(missing_ok=True)
+    spec.write_text(json.dumps({"song": song, "out": str(out_dir), "wav": str(wav or ""), "result": str(result)},
+                               ensure_ascii=False), encoding="utf-8")
+    subprocess.run(["nice", "-n", "10", sys.executable, "-m", "musicai.take", job, str(spec)], check=True,
+                   timeout=9000 if job == "take" else 2400)
+    return Path(result.read_text(encoding="utf-8")) if job == "take" else result
+
+
 def best_take(song: dict, out_dir: Path) -> tuple[Path, dict | None]:
     """Şarkıyı birkaç kez söyletir, her kaydı dinletir ve sözleri en anlaşılır olanı seçer.
 
     Yeterince temiz bir kayıt çıkınca durur. Dinleme çalışmazsa ilk kayıtla devam eder (üretim hiç durmasın)."""
-    from . import listen
     takes, budget = int(os.environ.get("MUSICAI_TAKES", 3)), 60 * int(os.environ.get("MUSICAI_MINUTES", 150))
     t0, best, longest = time.time(), None, 0.0
     for n in range(1, takes + 1):
         t1 = time.time()
         try:
-            wav = generate(song, out_dir)
+            wav = _child("take", song, out_dir)
         except Exception as e:
             if best or n < takes:
                 log.warning("%d. kayıt üretilemedi: %s", n, e)
                 continue
             raise
         try:
-            res = listen.score(wav, song["lyrics"])
+            res = json.loads(_child("listen", song, out_dir, wav).read_text(encoding="utf-8"))
         except Exception as e:
             log.warning("Kayıt dinlenemedi, puansız devam: %s", e)
             return best or (wav, None)

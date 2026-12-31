@@ -75,7 +75,7 @@ def text() -> str:
     return f"""📌 MUSİCAİ PANELİ
 
 🎶 Sıradaki şarkı: {nxt['label']}
-📅 {_date(next_slot())}, 16:00'dan sonra gelir
+📅 {_date(next_slot())}, 16:00'da başlar, akşam üstü gelir
 {wait}
 Dokunman yeterli, yazmana gerek yok:
 /yayinla · YouTube'a yükle

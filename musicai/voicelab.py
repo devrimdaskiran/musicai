@@ -5,25 +5,31 @@ import os
 import time
 from pathlib import Path
 
-from . import listen, music, state, writer
+from . import checks, music, state, telegram, writer
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     name, tag, seed = os.environ["LAB_SONG"], os.environ["LAB_TAG"], int(os.environ["LAB_SEED"])
     song = json.loads(next(state.SONGS.glob(f"*{name}.json")).read_text(encoding="utf-8"))
+    song["lyrics"] = checks.clean_lyrics(song["lyrics"])
+    song["seed"] = seed
     song["duration"] = writer.fit_duration(song["lyrics"], song["bpm"])
     d = Path("out/lab")
     t0 = time.time()
-    wav = music.generate(song, d, seed=seed)
+    wav = music._child("take", song, d)
     gen = time.time() - t0
     t0 = time.time()
-    res = listen.score(wav, song["lyrics"])
+    res = json.loads(music._child("listen", song, d, wav).read_text(encoding="utf-8"))
     out = d / f"{name}_{tag}_{seed}"
     music.to_mp3(wav, out.with_suffix(".mp3"))
     wav.unlink()
     out.with_suffix(".json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"LAB {name} {tag} seed={seed} puan={res['score']} yutulan={len(res['missed'])} uretim={gen:.0f} dinleme={time.time()-t0:.0f}")
+    if os.environ.get("LAB_SEND") == "1" and telegram.enabled():
+        telegram.set_chat(state.load().get("chat_id"))
+        telegram.send_file("sendAudio", "audio", out.with_suffix(".mp3"), f"🧪 Ses denemesi {tag} (yayınlanmaz)\n{song['title']}",
+                           mime="audio/mpeg", extra={"title": f"{song['title']} · {tag}", "performer": "MUSİCAİ deneme"})
     print("LABMISS", res["missed"])
     print("LABHEARD", res["heard"])
 

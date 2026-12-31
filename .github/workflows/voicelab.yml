@@ -12,6 +12,9 @@ on:
         default: '[{"tag":"eski","shift":"1.0"},{"tag":"yeni","shift":"3.0"}]'
       seeds:
         default: '[11,22]'
+      send:
+        description: "1 = kayıtları Telegram'a da gönder"
+        default: ""
 
 permissions:
   contents: read
@@ -49,6 +52,9 @@ jobs:
           ACESTEP_DIR: ace
           ACESTEP_GENERATION_TIMEOUT: "18000"
           HF_HUB_DISABLE_PROGRESS_BARS: "1"
+          LAB_SEND: ${{ inputs.send }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LAB_SONG: ${{ matrix.song }}
           LAB_TAG: ${{ matrix.cfg.tag }}
           LAB_SEED: ${{ matrix.seed }}

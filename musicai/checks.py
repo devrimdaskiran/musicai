@@ -37,6 +37,28 @@ def words(text: str) -> list[str]:
     return re.findall(r"[a-zçğıöşüâîû0-9]+", tr_lower(text))
 
 
+# Sahne notları: söylenecek söz değil (ölçü, tekrar, çalgı tarifi)
+NOTE = re.compile(r"\d|\bhece|\btekrar|\bnakarat|\bgiriş|\bçıkış|\bsolo|\bgitar|\bsaz\b|\bmüzi|\benstrü|\bvokal|\bfısılt|"
+                  r"\binstrumental|\bbeat|\bdrop", re.I)
+
+
+def clean_lyrics(lyrics: str) -> str:
+    """Modelin sözlerin arasına bıraktığı notları siler. ("(8 hece)" notu bir şarkıda gerçekten söylenmişti.)"""
+    out = []
+    for raw in lyrics.splitlines():
+        if TAG.match(raw):
+            out.append(raw.strip())
+            continue
+        ln = re.sub(r"[(\[{]([^)\]}]*)[)\]}]", lambda m: "" if NOTE.search(tr_lower(m.group(1))) else m.group(0), raw)
+        ln = re.sub(r"[*_#|<>=~`]", "", ln)
+        ln = re.sub(r"^\s*(?:[-•]|\d+[.)])\s*", "", ln)
+        ln = re.sub(r"\s*[-–—:]?\s*\d+\s*hece\b.*$", "", ln, flags=re.I)
+        ln = re.sub(r"\s+", " ", ln).strip()
+        if ln or not raw.strip():
+            out.append(ln)
+    return "\n".join(out)
+
+
 def sections(lyrics: str) -> list[tuple[str, list[str]]]:
     """[(etiket, [satırlar])] — etiketsiz baştaki satırlar 'giriş' sayılır."""
     out: list[tuple[str, list[str]]] = []
@@ -90,6 +112,11 @@ def check(song: dict, history: list[dict]) -> list[str]:
     missing = [r for r in REQUIRED if not any(t.startswith(r) for t in tags)]
     if missing:
         problems.append("Eksik bölüm etiketleri: " + ", ".join(f"[{m.title()}]" for m in missing))
+
+    for ln in lyric_lines(lyrics):
+        if re.search(r"\d", ln) or re.search(r"\bhece\b", tr_lower(ln)) or re.search(r"[\[\]{}<>=*_#|]", ln):
+            problems.append(f"'{ln}' satırında rakam, not ya da işaret var. Vokal bunu aynen söyler: hece sayısı ve "
+                            "açıklama yazma, sayıları yazıyla yaz.")
 
     # Sıfır tekrar: eski şarkılarla ortak 4 kelimelik dizi olmamalı
     mine = ngrams(lyrics)

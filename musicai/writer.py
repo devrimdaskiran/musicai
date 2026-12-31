@@ -33,7 +33,8 @@ RULES = """KESİN KURALLAR (asla ihlal etme):
    sırasını kullan. Etiketler İngilizce ve köşeli parantezde, tek başına satırda. [Intro] ve [Outro] 1-2 kısa
    satır olabilir. Nakarat 4 satır, akılda kalıcı bir kanca (hook) cümlesiyle başlasın ve her tekrarda aynı olsun.
 5. SANATÇI ADI YOK: Hiçbir gerçek sanatçı, grup ya da şarkı adı anma; tarzı sadece tarif et.
-6. DİL: Doğal, günlük, söylenebilir Türkçe. Zorlama devrik cümle ve yapay kafiye yok. Argo/küfür yok.
+6. SADECE SÖZ: Söz satırlarına hece sayısı, parantezli not, rakam ya da açıklama YAZMA; vokal ne görürse söyler.
+7. DİL: Doğal, günlük, söylenebilir Türkçe. Zorlama devrik cümle ve yapay kafiye yok. Argo/küfür yok.
 """
 
 SCHEMA = """SADECE şu anahtarlara sahip TEK bir JSON nesnesi döndür:
@@ -134,7 +135,7 @@ NATURAL = ("natural human vocal performance, clear articulate Turkish diction, e
 
 def _normalize(song: dict, style: dict) -> dict:
     song["title"] = re.sub(r"\s+", " ", str(song.get("title", ""))).strip().strip('"\'')
-    song["lyrics"] = str(song.get("lyrics", "")).replace("\\n", "\n").strip()
+    song["lyrics"] = checks.clean_lyrics(str(song.get("lyrics", "")).replace("\\n", "\n")).strip()
     tags = song.get("hashtags") or []
     if isinstance(tags, str):
         tags = re.split(r"[,\s]+", tags)
