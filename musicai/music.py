@@ -88,6 +88,8 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
         vocal_language="tr",
         duration=float(duration or song.get("duration", 170)),
         inference_steps=int(os.environ.get("MUSICAI_STEPS", 8)),
+        shift=float(os.environ.get("MUSICAI_SHIFT", 1.0)),
+        guidance_scale=float(os.environ.get("MUSICAI_CFG", 7.0)),  # yalnızca sft/base modelde etkili
         seed=seed,
     )
     config = GenerationConfig(batch_size=1, audio_format="wav", use_random_seed=seed < 0)
