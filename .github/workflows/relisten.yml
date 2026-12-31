@@ -1,0 +1,35 @@
+name: Kulak kontrolü (eski deney kayıtlarını yeniden dinler)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "Ses deneyi çalışma numarası"
+        required: true
+      pattern:
+        default: "lab-*"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  relisten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          pip install -q torch==2.10.0 torchaudio==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt faster-whisper demucs soundfile
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.run }} -R "$GITHUB_REPOSITORY" -p "${{ inputs.pattern }}" -D rec
+      - env:
+          LAB_RELISTEN: rec
+          HF_HUB_DISABLE_PROGRESS_BARS: "1"
+        run: python -m musicai.voicelab

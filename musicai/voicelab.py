@@ -8,8 +8,23 @@ from pathlib import Path
 from . import checks, music, state, telegram, writer
 
 
+def relisten() -> None:
+    """Eski deney kayıtlarını (artifacts) yeniden dinler: tam şarkı, ayrılmış vokal ve ikisi birlikte."""
+    from . import listen
+    for mp3 in sorted(Path(os.environ["LAB_RELISTEN"]).rglob("*.mp3")):
+        name = mp3.stem.split("_")[0]
+        lyrics = checks.clean_lyrics(json.loads(next(state.SONGS.glob(f"*{name}.json")).read_text(encoding="utf-8"))["lyrics"])
+        t0 = time.time()
+        h = listen.transcribe(mp3)
+        print("LAB", mp3.stem, "tam/vokal", [listen.align(lyrics, x)["score"] for x in h], "birlikte", listen.align(lyrics, *h)["score"],
+              f"{time.time() - t0:.0f} sn")
+        print("LABMISS", listen.align(lyrics, *h)["missed"])
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if os.environ.get("LAB_RELISTEN"):
+        return relisten()
     name, tag, seed = os.environ["LAB_SONG"], os.environ["LAB_TAG"], int(os.environ["LAB_SEED"])
     song = json.loads(next(state.SONGS.glob(f"*{name}.json")).read_text(encoding="utf-8"))
     song["lyrics"] = checks.clean_lyrics(song["lyrics"])
