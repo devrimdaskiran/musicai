@@ -18,6 +18,9 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 GOOD = 0.95  # sözlerin bu kadarı anlaşılıyorsa yeni kayda gerek yok
+# Difüzyon zaman kayması. Belge turbo için 3.0 öneriyor; 13 kayıtlık denemede 1.0 ile arada net fark çıkmadı,
+# asıl fark kayıttan kayda (%48-%99). Bu yüzden ikisi sırayla denenir, en anlaşılır kayıt seçilir.
+SHIFTS = (3.0, 1.0)
 _dit = None
 _llm = None
 
@@ -90,7 +93,7 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
         vocal_language="tr",
         duration=float(duration or song.get("duration", 170)),
         inference_steps=int(os.environ.get("MUSICAI_STEPS", 8)),
-        shift=float(os.environ.get("MUSICAI_SHIFT", 1.0)),
+        shift=float(song.get("shift") or os.environ.get("MUSICAI_SHIFT", 1.0)),
         guidance_scale=float(os.environ.get("MUSICAI_CFG", 7.0)),  # yalnızca sft/base modelde etkili
         seed=seed,
     )
@@ -127,7 +130,7 @@ def best_take(song: dict, out_dir: Path) -> tuple[Path, dict | None]:
     for n in range(1, takes + 1):
         t1 = time.time()
         try:
-            wav = _child("take", song, out_dir)
+            wav = _child("take", {**song, "shift": SHIFTS[(n - 1) % len(SHIFTS)]}, out_dir)
         except Exception as e:
             if best or n < takes:
                 log.warning("%d. kayıt üretilemedi: %s", n, e)
@@ -142,7 +145,7 @@ def best_take(song: dict, out_dir: Path) -> tuple[Path, dict | None]:
         if best is None or res["score"] > best[1]["score"]:
             if best:
                 best[0].unlink(missing_ok=True)
-            best = (wav, res)
+            best = (wav, res | {"shift": SHIFTS[(n - 1) % len(SHIFTS)]})
         else:
             wav.unlink(missing_ok=True)
         best[1]["takes"] = n

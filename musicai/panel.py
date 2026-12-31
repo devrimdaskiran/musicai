@@ -188,7 +188,7 @@ def _fix() -> str:
     elif missed_song() and not _produce.started:
         github.start("produce.yml")
         _produce.started = True
-        out.append("• Eksik şarkıyı yeniden başlattım, 1-2 saate gelir")
+        out.append("• Eksik şarkıyı yeniden başlattım, 40 dakika-2 saat içinde gelir")
     elif stuck:
         out.append("• Eksik şarkı yok, yeniden üretim gerekmedi")
     else:
@@ -226,14 +226,14 @@ def run(cmd: str) -> bool:
         elif cmd == "fix":
             telegram.send_text(_fix())
         elif cmd == "new":
-            _produce(f"🎵 Tamam, yeni şarkı başladı: {_style(plan())['label']}\n1-2 saate buraya düşer.")
+            _produce(f"🎵 Tamam, yeni şarkı başladı: {_style(plan())['label']}\n40 dakika-2 saat içinde buraya düşer.")
         elif cmd == "resing":
             pend = state.pending()
             if not pend:
                 telegram.send_text("Kararını bekleyen şarkı yok, yeniden söyletecek bir şey bulamadım.")
                 return False
             key = sorted(pend)[-1]
-            _produce(f"🎤 Aynı sözleri yeniden söyletiyorum:\n{pend[key]['title']}\n1-2 saate gelir. "
+            _produce(f"🎤 Aynı sözleri yeniden söyletiyorum:\n{pend[key]['title']}\n40 dakika-2 saat içinde gelir. "
                      "Yenisi gelince eskisi kendiliğinden kapanır.", resing=key)
         elif cmd == "styles":
             telegram.send_text(_styles())

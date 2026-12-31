@@ -102,7 +102,7 @@ def run(args) -> dict:
     log.info("Paket hazır: %s", writer.full_title(song))
     if not args.dry:
         telegram.send_text(("🎤 Aynı sözler yeniden söyletiliyor" if old_key else "🎼 Yeni şarkı yazıldı, söyletiliyor")
-                           + f" (1-2 saat; en temiz kayıt seçilecek):\n{writer.full_title(song)}")
+                           + f" (40 dk-2 saat; en temiz kayıt seçilecek):\n{writer.full_title(song)}")
 
     # 2) müzik
     heard = None
@@ -180,7 +180,7 @@ def run(args) -> dict:
         return {"dir": str(d), "song": song}
     state.add_song(sid, {k: song.get(k) for k in ("title", "style_id", "style_label", "vocal", "lyrics", "caption",
                                                  "bpm", "keyscale", "concept", "hook", "story", "hashtags")}
-                   | {"id": sid, "date": state.now(), "full_title": item["title"], "clarity": (heard or {}).get("score")})
+                   | {"id": sid, "date": state.now(), "full_title": item["title"], "clarity": (heard or {}).get("score"), "shift": (heard or {}).get("shift")})
     st["recent_styles"] = (st.get("recent_styles", []) + [song["style_id"]])[-12:]
     st["last_vocal"] = song.get("vocal")
     state.pop_queue(song["style_id"])

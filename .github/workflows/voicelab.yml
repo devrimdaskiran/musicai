@@ -15,6 +15,9 @@ on:
       send:
         description: "1 = kayıtları Telegram'a da gönder"
         default: ""
+      best:
+        description: "1 = gerçek üretimdeki gibi birkaç kayıt al, en temizini seç"
+        default: ""
 
 permissions:
   contents: read
@@ -52,6 +55,7 @@ jobs:
           ACESTEP_DIR: ace
           ACESTEP_GENERATION_TIMEOUT: "18000"
           HF_HUB_DISABLE_PROGRESS_BARS: "1"
+          LAB_BEST: ${{ inputs.best }}
           LAB_SEND: ${{ inputs.send }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
