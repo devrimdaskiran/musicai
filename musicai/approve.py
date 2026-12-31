@@ -12,10 +12,11 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from . import publish, state, telegram
+from . import panel, publish, state, telegram
 
 log = logging.getLogger("musicai.approve")
 LISTEN_MINUTES = 50  # bir iş en fazla bu kadar dinler, sonra nöbeti yenisine devreder
+CHAT_MINUTES = 5     # komuttan sonra bu kadar daha dinle
 LISTEN_HOURS = 48    # şarkı bu kadar süre karar beklerse sürekli dinleme biter (yazılı "yayınla" yine çalışır)
 
 
@@ -67,12 +68,11 @@ def handle(action: str, key: str, msg_id: int | None, cb_id: str | None) -> bool
 
 
 def _text_command(u: dict) -> str | None:
-    """Butonun yedeği: sohbete "yayınla" ya da "atla" yazmak (Telegram yazıyı 24 saat saklar)."""
+    """Tuş takımı, /komut ya da elle yazılan komut; yalnızca sahibinin sohbetinden (Telegram yazıyı 24 saat saklar)."""
     msg = u.get("message") or {}
     if str(msg.get("chat", {}).get("id")) != telegram.chat_id():
         return None
-    t = msg.get("text", "").replace("I", "ı").replace("İ", "i").lower().strip(" .!✅❌/")
-    return {"yayınla": "pub", "yayinla": "pub", "atla": "skip"}.get(t)
+    return panel.parse(msg.get("text", ""))
 
 
 def process(updates: list[dict]) -> int:
@@ -92,8 +92,14 @@ def process(updates: list[dict]) -> int:
         if action:
             pend = sorted(state.pending())
             log.info("Yazılı komut: %s", action)
+            if action not in ("pub", "skip"):
+                done += panel.run(action)
+                continue
             if pend:
-                done += handle(action, pend[-1], None, None)
+                if handle(action, pend[-1], None, None):
+                    done += 1
+                    if action == "skip":
+                        telegram.send_text("❌ Atlandı, yayınlanmayacak.")
             else:
                 telegram.send_text("Bekleyen şarkı yok 👍")
     return done
@@ -151,9 +157,11 @@ def main() -> None:
 
     # Telegram bir buton basışını yalnızca 150 sn saklar. Karar bekleyen şarkı varken bu yüzden sürekli dinlenir.
     end = time.monotonic() + LISTEN_MINUTES * 60
-    offset, done, first = state.load().get("tg_offset"), 0, True
+    offset, done, first = state.tg().get("offset"), 0, True
+    chat_until = 0.0  # son komuttan sonra kısa süre daha dinle: arka arkaya basınca cevap hemen gelsin
+    panel.refresh()
     while True:
-        listening = _fresh_pending()
+        listening = _fresh_pending() or time.monotonic() < chat_until
         try:
             updates = telegram.get_updates(offset, wait=25 if listening and not first else 0)
             if first and not updates and offset and info.get("pending_update_count"):
@@ -164,20 +172,24 @@ def main() -> None:
             updates = []
         if updates:
             offset = updates[-1]["update_id"] + 1
-            st = state.load()
-            st["tg_offset"] = offset
-            state.save(st)
-            done += process(updates)
+            st = state.tg()
+            st["offset"] = offset
+            state.save_tg(st)
+            if process(updates):
+                done += 1
+                chat_until = time.monotonic() + CHAT_MINUTES * 60
+            panel.refresh()
         if first:
             log.info("Gelen güncelleme: %d%s", len(updates), " · şarkı bekliyor, dinleniyor" if _fresh_pending() else "")
         first = False
-        if not _fresh_pending():
+        if not _fresh_pending() and time.monotonic() >= chat_until:
             break
         if _someone_waiting():
             log.info("Sırada başka onay işi var, nöbet devrediliyor")
             break
         if time.monotonic() > end:
-            _output("devam", "1")
+            if _fresh_pending():
+                _output("devam", "1")
             log.info("Süre doldu, dinleme yeni işle sürecek")
             break
     log.info("%d basış/komut işlendi", done)

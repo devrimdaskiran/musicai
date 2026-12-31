@@ -16,6 +16,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
+GOOD = 0.9  # sözlerin bu kadarı anlaşılıyorsa yeni kayda gerek yok
 _dit = None
 _llm = None
 
@@ -101,6 +102,41 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
     path = Path(res.audios[0]["path"])
     log.info("Şarkı üretildi (%.0f sn): %s", time.time() - t0, path.name)
     return path
+
+
+def best_take(song: dict, out_dir: Path) -> tuple[Path, dict | None]:
+    """Şarkıyı birkaç kez söyletir, her kaydı dinletir ve sözleri en anlaşılır olanı seçer.
+
+    Yeterince temiz bir kayıt çıkınca durur. Dinleme çalışmazsa ilk kayıtla devam eder (üretim hiç durmasın)."""
+    from . import listen
+    takes, budget = int(os.environ.get("MUSICAI_TAKES", 3)), 60 * int(os.environ.get("MUSICAI_MINUTES", 150))
+    t0, best, longest = time.time(), None, 0.0
+    for n in range(1, takes + 1):
+        t1 = time.time()
+        try:
+            wav = generate(song, out_dir)
+        except Exception as e:
+            if best or n < takes:
+                log.warning("%d. kayıt üretilemedi: %s", n, e)
+                continue
+            raise
+        try:
+            res = listen.score(wav, song["lyrics"])
+        except Exception as e:
+            log.warning("Kayıt dinlenemedi, puansız devam: %s", e)
+            return best or (wav, None)
+        log.info("%d. kayıt: anlaşılırlık %%%d", n, res["score"] * 100)
+        if best is None or res["score"] > best[1]["score"]:
+            if best:
+                best[0].unlink(missing_ok=True)
+            best = (wav, res)
+        else:
+            wav.unlink(missing_ok=True)
+        best[1]["takes"] = n
+        longest = max(longest, time.time() - t1)
+        if best[1]["score"] >= GOOD or time.time() - t0 + longest > budget:
+            break
+    return best
 
 
 def to_mp3(wav: Path, mp3: Path) -> Path:

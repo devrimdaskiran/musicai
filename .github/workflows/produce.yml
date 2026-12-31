@@ -12,6 +12,9 @@ on:
       auto:
         description: "Otomatik mod (yedek tetik kullanır; elle çalıştırırken boş bırak)"
         default: ""
+      resing:
+        description: "Bekleyen bir şarkının sözlerini yeniden söylet (Telegram'daki /tekrar kullanır)"
+        default: ""
       lm:
         description: "ACE-Step dil modeli: 0.6B (önerilen), 1.7B (çok yavaş, saatler sürebilir) ya da none (en hızlı)"
         default: "0.6B"
@@ -53,6 +56,7 @@ jobs:
         run: |
           pip install -q -r requirements.txt
           bash scripts/setup_ace.sh
+          pip install -q faster-whisper demucs || echo "Kulak kurulamadı, dinlemesiz devam"
 
       - name: Şarkı üret ve Telegram'a gönder
         env:
@@ -67,6 +71,7 @@ jobs:
           ACESTEP_DIR: ace
           ACESTEP_GENERATION_TIMEOUT: "10800"  # CPU'da tam şarkı ~20-40 dk; varsayılan 600 sn yetmiyor
           MUSICAI_STYLE: ${{ github.event.inputs.style || '' }}
+          MUSICAI_RESING: ${{ github.event.inputs.resing || '' }}
           MUSICAI_LM: ${{ github.event.inputs.lm || '0.6B' }}
           MUSICAI_AUTO: ${{ (github.event_name == 'schedule' || github.event.inputs.auto == '1') && '1' || '' }}
           HF_HUB_DISABLE_PROGRESS_BARS: "1"

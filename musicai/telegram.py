@@ -44,6 +44,11 @@ def _check(r: requests.Response, what: str) -> requests.Response:
     return r
 
 
+def call(method: str, **data):
+    """Basit metin çağrısı; hata olursa TelegramError verir."""
+    return _check(net.request("POST", _api(method), method, data=data, timeout=30), method).json()["result"]
+
+
 def enabled() -> bool:
     return bool(_token())
 
