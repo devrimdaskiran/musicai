@@ -10,13 +10,14 @@
   "melodic-trap",
   "turkce-rnb",
   "afrobeat",
-  "hyperpop"
+  "hyperpop",
+  "turkce-pop"
  ],
  "tg_offset": 373287997,
  "chat_id": "5539245520",
  "auto_tries": {
-  "2026-12-29": 1
+  "2027-01-01": 1
  },
  "last_vocal": "female",
- "last_auto_date": "2026-12-29"
+ "last_auto_date": "2027-01-01"
 }
