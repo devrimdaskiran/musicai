@@ -109,7 +109,7 @@ def run(args) -> dict:
         BUNDLE.write_text(json.dumps({"song": song, "sid": sid, "old_key": old_key,
                                       "song_id": old.get("song_id") or old_key or sid}, ensure_ascii=False), encoding="utf-8")
         telegram.send_text(("🎤 Aynı sözler yeniden söyletiliyor" if old_key else "🎼 Yeni şarkı yazıldı, söyletiliyor")
-                           + f" (yaklaşık 1,5 saat; 3 kayıttan en temizi seçilecek):\n{writer.full_title(song)}")
+                           + f" (yaklaşık 2 saat; 3 kayıttan en temizi seçilecek):\n{writer.full_title(song)}")
         return {"dir": str(d), "song": song}
 
     if old_key and not old:
