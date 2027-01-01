@@ -17,10 +17,6 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-GOOD = 0.95  # sözlerin bu kadarı anlaşılıyorsa yeni kayda gerek yok
-# Difüzyon zaman kayması. Belge turbo için 3.0 öneriyor; 13 kayıtlık denemede 1.0 ile arada net fark çıkmadı,
-# asıl fark kayıttan kayda (%48-%99). Bu yüzden ikisi sırayla denenir, en anlaşılır kayıt seçilir.
-SHIFTS = (3.0, 1.0)
 _dit = None
 _llm = None
 
@@ -93,7 +89,7 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
         vocal_language="tr",
         duration=float(duration or song.get("duration", 170)),
         inference_steps=int(os.environ.get("MUSICAI_STEPS", 8)),
-        shift=float(song.get("shift") or os.environ.get("MUSICAI_SHIFT", 1.0)),
+        shift=float(os.environ.get("MUSICAI_SHIFT", 3.0)),
         guidance_scale=float(os.environ.get("MUSICAI_CFG", 7.0)),  # yalnızca sft/base modelde etkili
         seed=seed,
     )
@@ -110,7 +106,7 @@ def generate(song: dict, out_dir: Path, seed: int = -1, duration: float | None =
 
 def _child(job: str, song: dict, out_dir: Path, wav: Path | None = None) -> Path:
     """Üretimi ve dinlemeyi ayrı süreçlerde çalıştırır: biri bitince belleği tamamen boşalsın.
-    İkisi aynı anda bellekteyken 16 GB'lık GitHub makinesi düşüyordu. nice: GitHub ajanına öncelik kalsın."""
+    nice: GitHub ajanına öncelik kalsın."""
     out_dir.mkdir(parents=True, exist_ok=True)
     spec, result = out_dir / "take.json", out_dir / f"{job}_result.txt"
     result.unlink(missing_ok=True)
@@ -121,38 +117,30 @@ def _child(job: str, song: dict, out_dir: Path, wav: Path | None = None) -> Path
     return Path(result.read_text(encoding="utf-8")) if job == "take" else result
 
 
-def best_take(song: dict, out_dir: Path) -> tuple[Path, dict | None]:
-    """Şarkıyı birkaç kez söyletir, her kaydı dinletir ve sözleri en anlaşılır olanı seçer.
+def record(song: dict, out_dir: Path, tag: str) -> None:
+    """Tek kayıt alır, dinler; sonucu out_dir/<tag>.wav ve <tag>.json olarak bırakır (ayrı makinede çalışır)."""
+    wav = _child("take", song, out_dir)
+    final = wav.rename(out_dir / f"{tag}.wav")
+    res = {"model": tag}
+    try:
+        res |= json.loads(_child("listen", song, out_dir, final).read_text(encoding="utf-8"))
+    except Exception as e:  # dinlenemeyen kayıt yine de işe yarar
+        log.warning("Kayıt dinlenemedi: %s", e)
+    (out_dir / f"{tag}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    Yeterince temiz bir kayıt çıkınca durur. Dinleme çalışmazsa ilk kayıtla devam eder (üretim hiç durmasın)."""
-    takes, budget = int(os.environ.get("MUSICAI_TAKES", 3)), 60 * int(os.environ.get("MUSICAI_MINUTES", 150))
-    t0, best, longest = time.time(), None, 0.0
-    for n in range(1, takes + 1):
-        t1 = time.time()
-        try:
-            wav = _child("take", {**song, "shift": SHIFTS[(n - 1) % len(SHIFTS)]}, out_dir)
-        except Exception as e:
-            if best or n < takes:
-                log.warning("%d. kayıt üretilemedi: %s", n, e)
-                continue
-            raise
-        try:
-            res = json.loads(_child("listen", song, out_dir, wav).read_text(encoding="utf-8"))
-        except Exception as e:
-            log.warning("Kayıt dinlenemedi, puansız devam: %s", e)
-            return best or (wav, None)
-        log.info("%d. kayıt: anlaşılırlık %%%d", n, res["score"] * 100)
-        if best is None or res["score"] > best[1]["score"]:
-            if best:
-                best[0].unlink(missing_ok=True)
-            best = (wav, res | {"shift": SHIFTS[(n - 1) % len(SHIFTS)]})
-        else:
-            wav.unlink(missing_ok=True)
-        best[1]["takes"] = n
-        longest = max(longest, time.time() - t1)
-        if best[1]["score"] >= GOOD or time.time() - t0 + longest > budget:
-            break
-    return best
+
+def pick_best(folder: Path) -> tuple[Path, dict | None]:
+    """Gelen kayıtlar içinden sözleri en anlaşılır olanı seçer. Arada %1,5'ten az fark varsa ağır model (sft) öne geçer."""
+    found = []
+    for wav in sorted(folder.rglob("*.wav")):
+        js = wav.with_suffix(".json")
+        res = json.loads(js.read_text(encoding="utf-8")) if js.exists() else {"model": wav.stem}
+        found.append((res.get("score", 0.0) + (0.015 if res["model"].startswith("sft") else 0), wav, res))
+        log.info("Kayıt %s: anlaşılırlık %s", res["model"], res.get("score", "?"))
+    if not found:
+        raise RuntimeError("Hiçbir kayıt tamamlanamadı (GitHub makineleri düştü).")
+    _, wav, res = max(found, key=lambda x: x[0])
+    return wav, (res | {"takes": len(found)} if "score" in res else None)
 
 
 def to_mp3(wav: Path, mp3: Path) -> Path:

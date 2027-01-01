@@ -31,14 +31,6 @@ def main() -> None:
     song["seed"] = seed
     song["duration"] = writer.fit_duration(song["lyrics"], song["bpm"])
     d = Path("out/lab")
-    if os.environ.get("LAB_BEST") == "1":  # gerçek üretim zinciri: birkaç kayıt, en temizi
-        t0 = time.time()
-        wav, res = music.best_take(song, d)
-        print("LAB BEST", name, "puan", res and res["score"], "kayıt", res and res["takes"], "shift", res and res["shift"], f"{time.time() - t0:.0f} sn")
-        music.to_mp3(wav, d / f"{name}_best_0.mp3")
-        from .main import ear_note
-        print("LAB NOT", ear_note(res).replace("\n", " / "))
-        return
     t0 = time.time()
     wav = music._child("take", song, d)
     gen = time.time() - t0

@@ -1,4 +1,8 @@
-"""music.best_take'in alt süreci: tek iş yapar (söylet ya da dinle), sonucu dosyaya yazar ve belleği bırakır."""
+"""Kayıt işi.
+
+python -m musicai.take record <tag> : out/song.json'daki şarkıyı bir kez söyletir ve dinler -> out/take/<tag>.wav/.json
+take / listen                       : bunun alt süreçleri (iş bitince bellek tamamen boşalsın diye ayrı)
+"""
 import json
 import logging
 import sys
@@ -7,6 +11,10 @@ from pathlib import Path
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if sys.argv[1] == "record":
+        from . import music
+        bundle = json.loads(Path("out/song.json").read_text(encoding="utf-8"))
+        return music.record(bundle["song"], Path("out/take"), sys.argv[2])
     job, spec = sys.argv[1], json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
     if job == "take":
         from . import music

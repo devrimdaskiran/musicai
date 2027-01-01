@@ -63,6 +63,11 @@ def handle(action: str, key: str, msg_id: int | None, cb_id: str | None) -> bool
     telegram.set_buttons(msg_id, "✅ YouTube'da yayında")
     telegram.send_text("✅ Yayında: " + item["title"] + "".join(f"\n{u}" for u in urls.values() if u), msg_id)
     state.remove_pending(key)
+    for k, p in state.pending().items():  # aynı şarkının öteki kaydı da yayınlanmasın
+        if p.get("song_id") and p["song_id"] == item.get("song_id"):
+            telegram.set_buttons(p.get("message_id"), "Diğer kaydı yayınlandı")
+            state.remove_pending(k)
+            state.add_history({"key": k, "title": p["title"], "status": "other_take", "date": state.now()})
     state.add_history({"key": key, "title": item["title"], "status": "published", "urls": urls, "date": state.now()})
     return True
 

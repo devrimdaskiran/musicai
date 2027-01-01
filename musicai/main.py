@@ -1,8 +1,9 @@
 """Günlük üretim: tarz -> sözler (kural denetimli) -> şarkı (ACE-Step) -> kapak -> videolar -> Telegram onayı.
 
 Kullanım:
-  python -m musicai.main                  # tam üretim
-  python -m musicai.main --style phonk    # belirli tarz
+  python -m musicai.main --stage write    # 1. iş: sözler -> out/song.json
+  python -m musicai.take record sft-1     # 2. iş (3 makinede aynı anda): kayıt + dinleme
+  python -m musicai.main --stage finish   # 3. iş: en temiz kayıt -> kapak, video, Telegram
   python -m musicai.main --song paket.json --fake-audio --dry   # yerel deneme (model ve Telegram yok)
 """
 from __future__ import annotations
@@ -20,6 +21,7 @@ from . import catchup, checks, cover, panel, publish, state, telegram, trends, v
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "out"
+BUNDLE = OUT / "song.json"  # söz işinden kayıt ve bitirme işlerine geçen paket
 log = logging.getLogger("musicai")
 
 
@@ -81,9 +83,12 @@ def run(args) -> dict:
             log.warning("%s", e)
 
     # 1) sözler
-    old_key, old = args.resing, {}
-    if old_key:  # aynı sözler, yeni kayıt
-        old = state.pending().get(old_key) or {}
+    bundle = json.loads(BUNDLE.read_text(encoding="utf-8")) if args.stage == "finish" else None
+    old_key = bundle["old_key"] if bundle else args.resing
+    old = (state.pending().get(old_key) or {}) if old_key else {}
+    if bundle:
+        song, sid = bundle["song"], bundle["sid"]
+    elif old_key:  # aynı sözler, yeni kayıt
         if not old:
             raise RuntimeError("Yeniden söyletilecek şarkı artık karar beklemiyor.")
         song = state.song(old.get("song_id", old_key))
@@ -93,16 +98,24 @@ def run(args) -> dict:
         song.setdefault("style_label", "Test")
     else:
         song = writer.write_song(st, trends.fetch(), args.style or None)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
-    sid = f"{stamp}-{slug(song['title'])}"
+    if not bundle:
+        sid = f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')}-{slug(song['title'])}"
     d = OUT / sid
     d.mkdir(parents=True, exist_ok=True)
     (d / "song.json").write_text(json.dumps(song, ensure_ascii=False, indent=1), encoding="utf-8")
     (d / "paket.txt").write_text(package_text(song), encoding="utf-8")
     log.info("Paket hazır: %s", writer.full_title(song))
-    if not args.dry:
+    if args.stage == "write":  # kayıtlar ayrı makinelerde alınacak
+        BUNDLE.write_text(json.dumps({"song": song, "sid": sid, "old_key": old_key,
+                                      "song_id": old.get("song_id") or old_key or sid}, ensure_ascii=False), encoding="utf-8")
         telegram.send_text(("🎤 Aynı sözler yeniden söyletiliyor" if old_key else "🎼 Yeni şarkı yazıldı, söyletiliyor")
-                           + f" (40 dk-2 saat; en temiz kayıt seçilecek):\n{writer.full_title(song)}")
+                           + f" (yaklaşık 1,5 saat; 3 kayıttan en temizi seçilecek):\n{writer.full_title(song)}")
+        return {"dir": str(d), "song": song}
+
+    if old_key and not old:
+        log.info("Şarkı bu arada yayınlandı ya da atlandı; yeni kayda gerek kalmadı")
+        telegram.send_text("🎤 Yeni kayıt hazırdı ama şarkı hakkında bu arada karar verdin, o yüzden göndermedim.")
+        return {"dir": str(d), "song": song}
 
     # 2) müzik
     heard = None
@@ -110,7 +123,7 @@ def run(args) -> dict:
         wav = fake_audio(d / "song.wav", int(song.get("duration", 60)))
     else:
         from . import music
-        wav, heard = music.best_take(song, d)
+        wav, heard = music.pick_best(OUT / "takes")
     from .music import to_mp3
     mp3 = to_mp3(wav, d / f"{slug(song['title'])}.mp3")
 
@@ -127,7 +140,7 @@ def run(args) -> dict:
     key = sid
     item = {"key": key, "title": writer.full_title(song), "description": writer.description(song),
             "short_description": writer.description(song, short=True), "tags": song.get("hashtags", []),
-            "date": state.now(), "style": song["style_label"], "song_id": old.get("song_id", old_key) or sid}
+            "date": state.now(), "style": song["style_label"], "song_id": bundle["song_id"] if bundle else sid}
     if publish.enabled():
         try:
             item["full_url"] = publish.upload_file(full, "video/mp4")
@@ -172,15 +185,13 @@ def run(args) -> dict:
         telegram.send_text(f"🎵 {item['title']} hazır ama önizleme gönderilemedi. Yayınlamak için /yayinla")
 
     # 6) hafıza
-    if old_key:  # şarkı zaten kayıtlı; yalnızca eski kaydı kapat
-        if auto and old_key in state.pending():
-            telegram.set_buttons(old.get("message_id"), "🎤 Yeni kaydı geldi")
-            state.remove_pending(old_key)
-            state.add_history({"key": old_key, "title": old["title"], "status": "resung", "date": state.now()})
+    if old_key:  # şarkı zaten kayıtlı
+        telegram.send_text("🎤 Yeni kayıt geldi, öncekinin butonları da duruyor. Hangisini beğendiysen onun altındaki "
+                           "✅'e bas; öteki kendiliğinden kapanır. (/yayinla en yenisini yükler)")
         return {"dir": str(d), "song": song}
     state.add_song(sid, {k: song.get(k) for k in ("title", "style_id", "style_label", "vocal", "lyrics", "caption",
                                                  "bpm", "keyscale", "concept", "hook", "story", "hashtags")}
-                   | {"id": sid, "date": state.now(), "full_title": item["title"], "clarity": (heard or {}).get("score"), "shift": (heard or {}).get("shift")})
+                   | {"id": sid, "date": state.now(), "full_title": item["title"], "clarity": (heard or {}).get("score"), "model": (heard or {}).get("model")})
     st["recent_styles"] = (st.get("recent_styles", []) + [song["style_id"]])[-12:]
     st["last_vocal"] = song.get("vocal")
     state.pop_queue(song["style_id"])
@@ -193,6 +204,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--style", default=os.environ.get("MUSICAI_STYLE", ""))
     ap.add_argument("--song", default="", help="Hazır paket JSON'u (söz yazımını atlar)")
+    ap.add_argument("--stage", choices=["write", "finish"], default=None,
+                    help="write: yalnızca sözler · finish: out/takes içindeki kayıtlardan videoları yap ve gönder")
     ap.add_argument("--resing", default=os.environ.get("MUSICAI_RESING", ""), help="Bekleyen şarkıyı yeniden söylet (anahtar)")
     ap.add_argument("--fake-audio", action="store_true", help="Model yerine deneme sesi")
     ap.add_argument("--dry", action="store_true", help="Telegram/Zernio yok, hafızaya yazma")
@@ -200,7 +213,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     auto = os.environ.get("MUSICAI_AUTO") == "1"
     today = catchup.tr_now().strftime("%Y-%m-%d")
-    if auto:
+    if auto and a.stage != "finish":
         # Zamanlanmış/yedek tetik: gün başarıyla tamamlandıysa ya da 3 deneme dolduysa atla
         st = state.load()
         tries = st.get("auto_tries", {})
@@ -211,7 +224,10 @@ def main() -> None:
         state.save(st)
     try:
         run(a)
-        if auto:
+        if a.stage == "write" and os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("go=1\n")
+        if auto and a.stage != "write":
             st = state.load()
             st["last_auto_date"] = today
             state.save(st)

@@ -17,7 +17,7 @@ log = logging.getLogger("musicai.panel")
 VERSION = 1  # tuşlar ya da menü değişince artır: panel yeniden kurulur
 DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-STUCK_MINUTES = 325  # üretim işinin kendi sınırı 330 dk
+STUCK_MINUTES = 260  # söz + kayıt + bitirme işlerinin sınırları toplamı
 
 KEYBOARD = [["✅ Yayınla", "❌ Atla"], ["🎤 Tekrar söylet", "🎵 Yeni şarkı"], ["🎸 Türü değiştir", "📊 Durum"],
             ["🛠️ Sistemi düzelt"]]
@@ -188,7 +188,7 @@ def _fix() -> str:
     elif missed_song() and not _produce.started:
         github.start("produce.yml")
         _produce.started = True
-        out.append("• Eksik şarkıyı yeniden başlattım, 40 dakika-2 saat içinde gelir")
+        out.append("• Eksik şarkıyı yeniden başlattım, yaklaşık 1,5 saate gelir")
     elif stuck:
         out.append("• Eksik şarkı yok, yeniden üretim gerekmedi")
     else:
@@ -226,15 +226,15 @@ def run(cmd: str) -> bool:
         elif cmd == "fix":
             telegram.send_text(_fix())
         elif cmd == "new":
-            _produce(f"🎵 Tamam, yeni şarkı başladı: {_style(plan())['label']}\n40 dakika-2 saat içinde buraya düşer.")
+            _produce(f"🎵 Tamam, yeni şarkı başladı: {_style(plan())['label']}\nyaklaşık 1,5 saate buraya düşer.")
         elif cmd == "resing":
             pend = state.pending()
             if not pend:
                 telegram.send_text("Kararını bekleyen şarkı yok, yeniden söyletecek bir şey bulamadım.")
                 return False
             key = sorted(pend)[-1]
-            _produce(f"🎤 Aynı sözleri yeniden söyletiyorum:\n{pend[key]['title']}\n40 dakika-2 saat içinde gelir. "
-                     "Yenisi gelince eskisi kendiliğinden kapanır.", resing=key)
+            _produce(f"🎤 Aynı sözleri yeniden söyletiyorum:\n{pend[key]['title']}\nyaklaşık 1,5 saate gelir. "
+                     "Bu kayıt da duruyor; yenisi gelince beğendiğini seçersin.", resing=key)
         elif cmd == "styles":
             telegram.send_text(_styles())
         elif cmd.startswith("style:"):
